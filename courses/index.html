@@ -374,7 +374,7 @@ async function exportCode(){
   return "CRS1:"+b64(bytes);
 }
 async function importCode(txt){
-  const m=String(txt||"").replace(/\s+/g,"").match(/CRS([12]):([A-Za-z0-9+/=]+)/);
+  const m=String(txt||"").replace(/\s+/g,"").match(/CRS([12]):([A-Za-z0-9+/=]+)/i);
   if(!m)return [false,"Code introuvable. Il doit commencer par CRS — copie-le en entier."];
   let o;
   try{let bytes=unb64(m[2]);
@@ -441,7 +441,7 @@ async function exportShort(kind){
   return {code:(window.CompressionStream?"CRS3:":"CRS3T:")+b64(out),n:rows.length,a,b};
 }
 async function readShort(txt){
-  const m=String(txt||"").replace(/\s+/g,"").match(/CRS3(T?):([A-Za-z0-9+/=]+)/);if(!m)return null;
+  const m=String(txt||"").replace(/\s+/g,"").match(/CRS3(T?):([A-Za-z0-9+/=]+)/i);if(!m)return null;m[1]=m[1].toUpperCase();
   let o;try{let bytes=unb64(m[2]);if(!m[1]){if(!window.DecompressionStream)return {err:"Ce téléphone est trop ancien pour lire ce code. Mets iOS à jour."};bytes=await gunzB(bytes);}o=JSON.parse(new TextDecoder().decode(bytes));}
   catch(e){return {err:"Ce code est abîmé. Recopie-le en entier depuis l'autre version."};}
   if(!o||o.v!==3||!Array.isArray(o.d)||!/^\d{4}-\d{2}-\d{2}$/.test(o.a||"")||!/^\d{4}-\d{2}-\d{2}$/.test(o.b||""))return {err:"Ce code ne contient pas de courses."};
@@ -915,8 +915,8 @@ function viewPlus(){
     <p class="small" style="margin:0">Choisis la période, crée le code, puis colle-le dans l'autre version : pour cette période, l'autre version devient identique à celle-ci (ajouts, corrections et suppressions compris).</p>
     <div class="seg" id="perSeg" role="radiogroup"><button type="button" role="radio" data-v="week" aria-checked="${xferKind==="week"}">7 derniers jours</button><button type="button" role="radio" data-v="month" aria-checked="${xferKind==="month"}">Ce mois-ci</button><button type="button" role="radio" data-v="all" aria-checked="${xferKind==="all"}">Tout</button></div>
     <button class="btn ghost" id="mkCode">Créer mon code</button>
-    <textarea class="codebox" id="codeOut" readonly hidden></textarea><div class="msg" id="codeMsg"></div>
-    <div class="field"><label for="codeIn">Coller un code</label><textarea class="codebox" id="codeIn" placeholder="CRS3:…"></textarea></div>
+    <textarea class="codebox" id="codeOut" readonly hidden autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><div class="msg" id="codeMsg"></div>
+    <div class="field"><label for="codeIn">Coller un code</label><textarea class="codebox" id="codeIn" placeholder="CRS3:…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></div>
     <button class="btn" id="loadCode">Charger le code</button><div class="msg" id="loadMsg"></div>
   </section>
   <section class="card stack"><div class="label">Tout exporter</div><p class="small" style="margin:0">Toutes tes courses dans un fichier à ouvrir avec Excel ou Numbers.</p><button class="btn ghost" id="csvAll">Fichier Excel (CSV)</button><div class="msg" id="csvMsg"></div></section>
