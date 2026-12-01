@@ -104,6 +104,8 @@ h3{font-family:var(--f-display);font-weight:600;font-size:20px;margin:0}
 .list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .crow{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;text-align:left;border-top:1px solid var(--line)}
 .crow:first-child{border-top:0}
+.crow{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:transform .12s}
+.crow.press{transform:scale(.98);background:var(--accent-soft)}
 .crow.pend{box-shadow:inset 4px 0 0 var(--mark);background:var(--mark-soft)}
 .crow.done{box-shadow:inset 4px 0 0 var(--ok)}
 .stt{flex:none;font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px}
@@ -329,7 +331,8 @@ const route=c=>(c.f||"?")+" → "+(c.t||"?");
 function freq(fields){const m=new Map();allList().forEach(c=>fields.forEach(f=>{const v=c[f];if(!v)return;const k=norm(v);const e=m.get(k)||{v,n:0};e.n++;m.set(k,e);}));return [...m.values()].sort((a,b)=>b.n-a.n).map(e=>e.v);}
 function canon(v,fields){const n=norm(v);if(!n)return "";for(const c of allList())for(const f of fields)if(norm(c[f])===n)return c[f];return capf(String(v).trim().replace(/\s+/g," "));}
 function renameClientAll(key,name){const now=Date.now();let n=0;for(const k in S.m){let ch=false;for(const id in S.m[k].c){const c=S.m[k].c[id];if(norm(c.c)===key&&c.c!==name){c.c=name;c.u=now;n++;ch=true;}}if(ch)touch(k);}return n;}
-function combos(){const m=new Map();allList().forEach(c=>{const k=norm(c.f)+"|"+norm(c.t)+"|"+norm(c.c);const e=m.get(k)||{f:c.f,t:c.t,c:c.c,n:0};e.n++;m.set(k,e);});return [...m.values()].sort((a,b)=>b.n-a.n).slice(0,8);}
+const QUICK=[["Cannes","Cannes","Nicolas Meynadier"],["Cannes","Cannes","Nicolas rue d'Antibes"],["Nice","Monaco","Tyfanni"],["Monaco","Monaco","Zimmerman Monaco"]];
+function combos(){return QUICK.map(([f,t,c])=>({f:canonPlace(f),t:canonPlace(t),c:canon(c,["c"])}));}
 function lastPrice(f,t,c){let best=null,bk=-1;allList().forEach(x=>{if(x.p!=null&&norm(x.f)===norm(f)&&norm(x.t)===norm(t)&&norm(x.c)===norm(c)&&x.k>bk){best=x.p;bk=x.k;}});return best;}
 
 /* ============ Sauvegarde sur le compte ============ */
@@ -524,9 +527,16 @@ function courseRow(c,opts={}){
   const st=c.pd===1?" pend":c.pd===2?" done":"";
   return `<button class="crow${st}" data-c="${c.mk}|${c.id}"><span class="no">${c.no}</span><span class="mid"><span class="rt" style="display:block">${esc(route(c))}</span><span class="cl" style="display:block">${esc(c.c||"Sans client")}${c.n?" · "+esc(c.n):""}${opts.date?" · "+esc(fmtShort(c.d)):""}</span></span>${c.p!=null?`<span class="pr">${esc(euro(c.p))}</span>`:""}${c.pd===1?'<span class="stt">À valider</span>':c.pd===2?'<span class="stt">✓ Faite</span>':""}</button>`;
 }
-function bindRows(root){root.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const [k,id]=b.dataset.c.split("|");const c=S.m[k]&&S.m[k].c[id];
-  if(c&&c.pd===1){setDone(k,id,2);render();toast("✓ N°"+(monthList(k).find(x=>x.id===id)||{}).no+" validée",()=>{setDone(k,id,1);render();});}
-  else openForm({k,id});});}
+function bindRows(root){root.querySelectorAll("[data-c]").forEach(b=>{
+  const [k,id]=b.dataset.c.split("|");let timer=null,long=false,sx=0,sy=0;
+  const cancel=()=>{clearTimeout(timer);timer=null;b.classList.remove("press");};
+  b.addEventListener("pointerdown",e=>{long=false;sx=e.clientX;sy=e.clientY;b.classList.add("press");timer=setTimeout(()=>{long=true;b.classList.remove("press");try{navigator.vibrate&&navigator.vibrate(15);}catch(_){}openForm({k,id});},450);});
+  b.addEventListener("pointermove",e=>{if(timer&&(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10))cancel();});
+  ["pointerup","pointercancel","pointerleave"].forEach(ev=>b.addEventListener(ev,cancel));
+  b.addEventListener("contextmenu",e=>{e.preventDefault();if(!long){long=true;cancel();openForm({k,id});}});
+  b.onclick=()=>{if(long){long=false;return;}const c=S.m[k]&&S.m[k].c[id];
+    if(c&&c.pd===1){setDone(k,id,2);render();toast("✓ N°"+(monthList(k).find(x=>x.id===id)||{}).no+" validée",()=>{setDone(k,id,1);render();});}
+    else openForm({k,id});};});}
 
 function render(){
   renderTabs();deskBadge();
@@ -561,7 +571,7 @@ function viewJour(){
     <div class="label" style="display:flex;justify-content:space-between"><span>Courses du jour</span>${total?`<span>${esc(euro(total))}</span>`:""}</div>
     ${pendingIn(day)?`<div class="pendnote">${plural(pendingIn(day),"course")} à valider : touche-${pendingIn(day)>1?"les":"la"} quand ${pendingIn(day)>1?"elles sont faites":"elle est faite"}.</div>`:""}
     <div class="list" id="dayList">${day.length?day.map(c=>courseRow(c)).join(""):'<div class="empty">Aucune course notée ce jour.</div>'}</div>
-    ${day.length?'<p class="small" style="margin:0">Rouge = à faire, vert = faite. Touche une course rouge pour la valider, une course verte pour la modifier.</p>':""}
+    ${day.length?'<p class="small" style="margin:0">Rouge = à faire, vert = faite. Touche une course rouge pour la valider. Appui long sur n\'importe quelle course pour la modifier.</p>':""}
   </section></div>`;
 }
 function bindJour(){
