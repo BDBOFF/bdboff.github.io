@@ -108,6 +108,10 @@ h3{font-family:var(--f-display);font-weight:600;font-size:20px;margin:0}
 .crow.press{transform:scale(.98);background:var(--accent-soft)}
 .crow.pend{box-shadow:inset 4px 0 0 var(--mark);background:var(--mark-soft)}
 .crow.done{box-shadow:inset 4px 0 0 var(--ok)}
+.hw{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;margin-right:2px;border-radius:99px;background:var(--warn-soft);color:var(--ink);font-variant-numeric:tabular-nums}
+.hrow{display:grid;grid-template-columns:auto 1fr auto 1fr auto;align-items:center;gap:8px}
+.hrow span{font-size:14px;color:var(--muted)}
+.hrow .inp{min-width:0;padding:0 8px}
 .stt{flex:none;font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px}
 .pend .stt{background:var(--mark);color:#fff}
 .done .stt{background:var(--ok-soft);color:var(--ok)}
@@ -280,6 +284,9 @@ const fmtDay=s=>parseD(s).toLocaleDateString("fr-FR",{weekday:"long",day:"numeri
 const fmtShort=s=>parseD(s).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"});
 const fmtDM=s=>{const d=parseD(s);return d.getDate()+" "+MOIS3[d.getMonth()]+".";};
 const netOf=m=>m&&m.fac!=null?Math.round((m.fac-(m.ur||0))*100)/100:null;
+const okH=v=>/^\d{2}:\d{2}$/.test(v||"")?v:"";
+const fmtHr=v=>{const [h,m]=v.split(":");return (+h)+"h"+(m==="00"?"":m);};
+const fmtWin=c=>c.h1&&c.h2?fmtHr(c.h1)+"–"+fmtHr(c.h2):c.h1?"dès "+fmtHr(c.h1):c.h2?"avant "+fmtHr(c.h2):"";
 const euro=n=>(+n).toLocaleString("fr-FR",{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+" €";
 const plural=(n,w)=>n+" "+w+(n>1?"s":"");
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\bst\./g,"st").replace(/[-'’.]/g," ").replace(/\bsainte\b/g,"ste").replace(/\bsaint\b/g,"st").replace(/\s+/g," ").trim();
@@ -292,7 +299,7 @@ function stable(o){if(Array.isArray(o))return "["+o.map(stable).join(",")+"]";if
 const LS="carnet-courses.v1";
 const blankMonth=()=>({c:{},x:{},dir:null,fac:null,ur:null,st:0,mn:"",iu:0,u:0});
 function okCourse(c,k){return c&&typeof c==="object"&&typeof c.d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(c.d)&&mkey(c.d)===k;}
-function cleanCourse(c){const s=v=>String(v??"").slice(0,80);return{d:c.d,f:s(c.f),t:s(c.t),c:s(c.c),p:numOrNull(c.p),n:String(c.n??"").slice(0,200),k:+c.k||0,u:+c.u||0,pd:[1,2].includes(+c.pd)?+c.pd:0};}
+function cleanCourse(c){const s=v=>String(v??"").slice(0,80);return{d:c.d,f:s(c.f),t:s(c.t),c:s(c.c),p:numOrNull(c.p),n:String(c.n??"").slice(0,200),k:+c.k||0,u:+c.u||0,pd:[1,2].includes(+c.pd)?+c.pd:0,h1:okH(c.h1),h2:okH(c.h2)};}
 function mergeMonth(a,b,k){
   a=a&&typeof a==="object"?a:{};b=b&&typeof b==="object"?b:{};
   const r={c:{},x:{},dir:null,fac:null,ur:null,st:0,mn:"",iu:0,u:Math.max(+a.u||0,+b.u||0)};
@@ -310,7 +317,7 @@ function persist(){try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}}
 function touch(k){M(k).u=Date.now();dirty.add(k);persist();queueRemote();}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-function addCourse(o){const id=uid(),now=Date.now(),k=mkey(o.d);M(k).c[id]={d:o.d,f:o.f,t:o.t,c:o.c,p:o.p??null,n:o.n||"",k:now,u:now,pd:o.pd??1};delete M(k).x[id];touch(k);return{id,k};}
+function addCourse(o){const id=uid(),now=Date.now(),k=mkey(o.d);M(k).c[id]={d:o.d,f:o.f,t:o.t,c:o.c,p:o.p??null,n:o.n||"",k:now,u:now,pd:o.pd??1,h1:okH(o.h1),h2:okH(o.h2)};delete M(k).x[id];touch(k);return{id,k};}
 function setDone(k,id,v){const c=S.m[k]&&S.m[k].c[id];if(!c)return;c.pd=v;c.u=Date.now();touch(k);}
 const pendingIn=list=>list.filter(c=>c.pd===1).length;
 function updateCourse(id,oldK,o){
@@ -434,7 +441,7 @@ async function exportShort(kind){
   const [a,b]=periodRange(kind);const rows=allList().filter(c=>c.d>=a&&c.d<=b);
   const P=[],C=[],pm=new Map(),cm=new Map();const ix=(arr,m,v)=>{if(!m.has(v)){m.set(v,arr.length);arr.push(v);}return m.get(v);};
   const base=parseD(a);
-  const d=rows.map(c=>{const r=[Math.round((parseD(c.d)-base)/864e5),ix(P,pm,c.f),ix(P,pm,c.t),ix(C,cm,c.c)];if(c.n||c.p!=null||c.pd)r.push(c.n||0);if(c.p!=null||c.pd)r.push(c.p??null);if(c.pd)r.push(c.pd);return r;});
+  const d=rows.map(c=>{const r=[Math.round((parseD(c.d)-base)/864e5),ix(P,pm,c.f),ix(P,pm,c.t),ix(C,cm,c.c)];const hw=(c.h1||c.h2)?(c.h1||"")+"-"+(c.h2||""):"";if(c.n||c.p!=null||c.pd||hw)r.push(c.n||0);if(c.p!=null||c.pd||hw)r.push(c.p??null);if(c.pd||hw)r.push(c.pd||0);if(hw)r.push(hw);return r;});
   const m={};for(const k in S.m)if(k>=mkey(a)&&k<=mkey(b)&&S.m[k].iu){const x=S.m[k];m[k]=[x.dir,x.fac,x.st,x.mn,x.iu,x.ur];}
   const bytes=new TextEncoder().encode(JSON.stringify({v:3,a,b,P,C,d,m}));
   const out=window.CompressionStream?await gzB(bytes):bytes;
@@ -446,19 +453,19 @@ async function readShort(txt){
   catch(e){return {err:"Ce code est abîmé. Recopie-le en entier depuis l'autre version."};}
   if(!o||o.v!==3||!Array.isArray(o.d)||!/^\d{4}-\d{2}-\d{2}$/.test(o.a||"")||!/^\d{4}-\d{2}-\d{2}$/.test(o.b||""))return {err:"Ce code ne contient pas de courses."};
   const P=Array.isArray(o.P)?o.P:[],C=Array.isArray(o.C)?o.C:[];const s=v=>String(v??"").slice(0,80);
-  const inc=o.d.filter(r=>Array.isArray(r)&&r.length>=4).map(r=>({d:addDays(o.a,+r[0]||0),f:s(P[r[1]]),t:s(P[r[2]]),c:s(C[r[3]]),n:typeof r[4]==="string"?r[4].slice(0,200):"",p:numOrNull(r[5]),pd:[1,2].includes(+r[6])?+r[6]:0})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d));
+  const inc=o.d.filter(r=>Array.isArray(r)&&r.length>=4).map(r=>({d:addDays(o.a,+r[0]||0),f:s(P[r[1]]),t:s(P[r[2]]),c:s(C[r[3]]),n:typeof r[4]==="string"?r[4].slice(0,200):"",p:numOrNull(r[5]),pd:[1,2].includes(+r[6])?+r[6]:0,h1:okH(String(r[7]||"").split("-")[0]),h2:okH(String(r[7]||"").split("-")[1])})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d));
   const ex=allList().filter(c=>c.d>=o.a&&c.d<=o.b);
   const pool=new Map();ex.forEach(c=>{const k=ckey(c);if(!pool.has(k))pool.set(k,[]);pool.get(k).push(c);});
   const add=[],keep=[];inc.forEach((x,i)=>{const l=pool.get(ckey(x));if(l&&l.length)keep.push([l.shift(),x]);else add.push([x,i]);});
   const del=[];pool.forEach(l=>del.push(...l));
   return {o,inc,ex,add,keep,del};
 }
-const shortDiff=(c,x)=>(c.p??null)!==(x.p??null)||(c.pd||0)!==(x.pd||0)||c.f!==x.f||c.t!==x.t||c.c!==x.c||(c.n||"")!==(x.n||"");
+const shortDiff=(c,x)=>(c.h1||"")!==(x.h1||"")||(c.h2||"")!==(x.h2||"")||(c.p??null)!==(x.p??null)||(c.pd||0)!==(x.pd||0)||c.f!==x.f||c.t!==x.t||c.c!==x.c||(c.n||"")!==(x.n||"");
 function applyShort(r){
   const now=Date.now(),ks=new Set();
-  r.keep.forEach(([c,x])=>{if(shortDiff(c,x)){const t=S.m[c.mk].c[c.id];Object.assign(t,{f:x.f,t:x.t,c:x.c,n:x.n,p:x.p,pd:x.pd||0,u:now});ks.add(c.mk);}});
+  r.keep.forEach(([c,x])=>{if(shortDiff(c,x)){const t=S.m[c.mk].c[c.id];Object.assign(t,{f:x.f,t:x.t,c:x.c,n:x.n,p:x.p,pd:x.pd||0,h1:x.h1||"",h2:x.h2||"",u:now});ks.add(c.mk);}});
   r.del.forEach(c=>{delete S.m[c.mk].c[c.id];S.m[c.mk].x[c.id]=now;ks.add(c.mk);});
-  r.add.forEach(([x,i])=>{const k=mkey(x.d);const id="t"+hash(ckey(x)+"|"+i+"|"+now);M(k).c[id]={d:x.d,f:x.f,t:x.t,c:x.c,p:x.p,n:x.n,pd:x.pd||0,k:parseD(x.d).getTime()+i,u:now};ks.add(k);});
+  r.add.forEach(([x,i])=>{const k=mkey(x.d);const id="t"+hash(ckey(x)+"|"+i+"|"+now);M(k).c[id]={d:x.d,f:x.f,t:x.t,c:x.c,p:x.p,n:x.n,pd:x.pd||0,h1:x.h1||"",h2:x.h2||"",k:parseD(x.d).getTime()+i,u:now};ks.add(k);});
   const om=r.o.m&&typeof r.o.m==="object"?r.o.m:{};
   for(const k in om){if(!/^\d{4}-\d{2}$/.test(k)||!Array.isArray(om[k]))continue;const [dir,fac,st,mn,iu,ur]=om[k];const x=M(k);if((+iu||0)>x.iu){x.dir=numOrNull(dir);x.fac=numOrNull(fac);x.ur=numOrNull(ur);x.st=[0,1,2].includes(+st)?+st:0;x.mn=String(mn??"").slice(0,300);x.iu=+iu;ks.add(k);}}
   ks.forEach(touch);
@@ -525,7 +532,7 @@ function renderTop(){const el=$("#top");if(el)el.innerHTML=topHTML();}
 
 function courseRow(c,opts={}){
   const st=c.pd===1?" pend":c.pd===2?" done":"";
-  return `<button class="crow${st}" data-c="${c.mk}|${c.id}"><span class="no">${c.no}</span><span class="mid"><span class="rt" style="display:block">${esc(route(c))}</span><span class="cl" style="display:block">${esc(c.c||"Sans client")}${c.n?" · "+esc(c.n):""}${opts.date?" · "+esc(fmtShort(c.d)):""}</span></span>${c.p!=null?`<span class="pr">${esc(euro(c.p))}</span>`:""}${c.pd===1?'<span class="stt">À valider</span>':c.pd===2?'<span class="stt">✓ Faite</span>':""}</button>`;
+  return `<button class="crow${st}" data-c="${c.mk}|${c.id}"><span class="no">${c.no}</span><span class="mid"><span class="rt" style="display:block">${esc(route(c))}</span><span class="cl" style="display:block">${fmtWin(c)?`<span class="hw">${esc(fmtWin(c))}</span> `:""}${esc(c.c||"Sans client")}${c.n?" · "+esc(c.n):""}${opts.date?" · "+esc(fmtShort(c.d)):""}</span></span>${c.p!=null?`<span class="pr">${esc(euro(c.p))}</span>`:""}${c.pd===1?'<span class="stt">À valider</span>':c.pd===2?'<span class="stt">✓ Faite</span>':""}</button>`;
 }
 function bindRows(root){root.querySelectorAll("[data-c]").forEach(b=>{
   const [k,id]=b.dataset.c.split("|");let timer=null,long=false,sx=0,sy=0;
@@ -691,12 +698,12 @@ function recapText(k){
   t+="\nPar semaine\n";weeksOf(ml).forEach(w=>{t+=`- du ${fmtDM(w.ws)} au ${fmtDM(addDays(w.ws,6))} : ${w.items.length}\n`;});
   t+="\nPar client\n";groupCount(ml,c=>norm(c.c),c=>c.c||"Sans client").forEach(r=>{t+=`- ${r.l} : ${r.n}\n`;});
   t+="\nDétail\n";let d=null;
-  ml.forEach(c=>{if(c.d!==d){d=c.d;const x=parseD(d);t+=`${x.getDate()}/${x.getMonth()+1}\n`;}t+=`${c.no}- ${c.f} ${c.t} ${c.c}${c.p!=null?" · "+euro(c.p):""}${c.n?" ("+c.n+")":""}\n`;});
+  ml.forEach(c=>{if(c.d!==d){d=c.d;const x=parseD(d);t+=`${x.getDate()}/${x.getMonth()+1}\n`;}t+=`${c.no}- ${c.f} ${c.t} ${c.c}${c.p!=null?" · "+euro(c.p):""}${fmtWin(c)?" · "+fmtWin(c):""}${c.n?" ("+c.n+")":""}\n`;});
   return t;
 }
 function csvText(list){
   const q=v=>{v=String(v??"");return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
-  return "﻿"+["Date;N°;Départ;Arrivée;Client;Prix;Note"].concat(list.map(c=>{const x=parseD(c.d);return [pad(x.getDate())+"/"+pad(x.getMonth()+1)+"/"+x.getFullYear(),c.no,c.f,c.t,c.c,c.p!=null?String(c.p).replace(".",","):"",c.n].map(q).join(";");})).join("\r\n");
+  return "﻿"+["Date;N°;Départ;Arrivée;Client;Horaire;Prix;Note"].concat(list.map(c=>{const x=parseD(c.d);return [pad(x.getDate())+"/"+pad(x.getMonth()+1)+"/"+x.getFullYear(),c.no,c.f,c.t,c.c,fmtWin(c),c.p!=null?String(c.p).replace(".",","):"",c.n].map(q).join(";");})).join("\r\n");
 }
 async function saveFile(name,text,msgEl){
   try{const dl=window.claude&&window.claude.use?await claude.use("downloads"):null;
@@ -990,6 +997,10 @@ function openForm(ref,defDate){
     <div class="sugg" id="sp"></div>
     <div class="field"><label for="fc">Client</label><input class="inp" id="fc" value="${esc(c.c)}" placeholder="Nicolas Meynadier" autocapitalize="words"></div>
     <div class="sugg" id="scl"></div>
+    <div class="field"><label>Plage horaire de livraison (facultatif)</label>
+      <div class="hrow"><span>entre</span><input class="inp" id="fh1" type="time" step="900" value="${c.h1||""}"><span>et</span><input class="inp" id="fh2" type="time" step="900" value="${c.h2||""}"><button type="button" class="x" id="fhx" aria-label="Effacer l'horaire">✕</button></div>
+      <div class="sugg" id="fhs">${[["09:00","12:00"],["12:00","14:00"],["14:00","16:00"],["16:00","18:00"],["18:00","20:00"]].map(([a,b])=>`<button type="button" class="sg" data-h="${a}|${b}">${fmtHr(a)}–${fmtHr(b)}</button>`).join("")}</div>
+    </div>
     <div class="row2">
       <div class="field"><label for="fp">Prix (€, facultatif)</label><input class="inp" id="fp" inputmode="decimal" value="${c.p!=null?String(c.p).replace(".",","):""}" placeholder="—"></div>
       <div class="field" style="flex:2"><label for="fn">Note (facultatif)</label><input class="inp" id="fn" value="${esc(c.n)}" placeholder="attente, colis…"></div>
@@ -1013,6 +1024,8 @@ function openForm(ref,defDate){
   $("#fp").oninput=()=>{priceTouched=$("#fp").value.trim()!=="";};
   $("#fsw").onclick=()=>{const a=$("#ff").value;$("#ff").value=$("#ft").value;$("#ft").value=a;autoPrice();};
   refreshP();refreshC();
+  document.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{const [a,z]=b.dataset.h.split("|");$("#fh1").value=a;$("#fh2").value=z;});
+  $("#fhx").onclick=()=>{$("#fh1").value="";$("#fh2").value="";};
   $("#fx").onclick=closeSheet;
   $("#cf").onsubmit=e=>{
     e.preventDefault();
@@ -1022,7 +1035,9 @@ function openForm(ref,defDate){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){$("#fmsg").textContent="Choisis une date.";return;}
     if(!f&&!t){$("#fmsg").textContent="Indique au moins le départ ou l'arrivée.";return;}
     if(pv&&p==null){$("#fmsg").textContent="Le prix doit être un nombre, par exemple 35 ou 42,50.";return;}
-    const o={d,f,t,c:cl,p,n:$("#fn").value.trim().slice(0,200)};
+    const h1=okH($("#fh1").value),h2=okH($("#fh2").value);
+    if(h1&&h2&&h2<=h1){$("#fmsg").textContent="L'heure de fin doit être après l'heure de début.";return;}
+    const o={d,f,t,c:cl,p,n:$("#fn").value.trim().slice(0,200),h1,h2};
     if(edit){const done=$("#fdone").checked;o.pd=done?(edit.pd?2:0):1;}
     closeSheet();
     if(edit){
