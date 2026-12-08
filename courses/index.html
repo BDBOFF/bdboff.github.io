@@ -990,7 +990,7 @@ function openForm(ref,defDate){
   const c=edit?Object.assign({},edit):{d:defDate||today(),f:"",t:"",c:"",p:null,n:""};
   const no=edit?monthList(ref.k).find(x=>x.id===ref.id).no:null;
   openSheet(`<div class="hd"><h2>${edit?"Course n°"+no:"Nouvelle course"}</h2><button class="x" id="fx" aria-label="Fermer">✕</button></div>
-  <form id="cf" class="stack" autocomplete="off">
+  <form id="cf" class="stack" autocomplete="off" novalidate>
     <div class="field"><label for="fd">Date</label><input class="inp" id="fd" type="date" value="${c.d}" required></div>
     <div class="trip">
       <div class="field"><label for="ff">Départ</label><input class="inp" id="ff" value="${esc(c.f)}" placeholder="Ville ou code postal" autocapitalize="words"></div>
@@ -1002,7 +1002,7 @@ function openForm(ref,defDate){
     <div class="field"><label for="fc">Client</label><input class="inp" id="fc" value="${esc(c.c)}" placeholder="Nicolas Meynadier" autocapitalize="words"></div>
     <div class="sugg" id="scl"></div>
     <div class="field"><label>Plage horaire de livraison (facultatif)</label>
-      <div class="hrow"><div class="hcol"><span>Entre</span><input class="inp" id="fh1" type="time" step="900" value="${c.h1||""}"></div><div class="hcol"><span>Et</span><input class="inp" id="fh2" type="time" step="900" value="${c.h2||""}"></div><button type="button" class="x" id="fhx" aria-label="Effacer l'horaire">✕</button></div>
+      <div class="hrow"><div class="hcol"><span>Entre</span><input class="inp" id="fh1" type="time" step="60" value="${c.h1||""}"></div><div class="hcol"><span>Et</span><input class="inp" id="fh2" type="time" step="60" value="${c.h2||""}"></div><button type="button" class="x" id="fhx" aria-label="Effacer l'horaire">✕</button></div>
       <div class="sugg" id="fhs">${[["09:00","12:00"],["12:00","14:00"],["14:00","16:00"],["16:00","18:00"],["18:00","20:00"]].map(([a,b])=>`<button type="button" class="sg" data-h="${a}|${b}">${fmtHr(a)}–${fmtHr(b)}</button>`).join("")}</div>
     </div>
     <div class="row2">
