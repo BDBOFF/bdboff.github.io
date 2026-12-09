@@ -21,7 +21,7 @@
 :root{
   --bg:#F2F2F4; --surface:#FFFFFF; --ink:#0E0F12; --muted:#5F626B; --line:#DDDEE3;
   --accent:#111216; --accent-ink:#FFFFFF; --accent-soft:#EAEBEE;
-  --mark:#E0193F; --mark-soft:#FCE3E9; --warn-soft:#FBEFD2;
+  --mark:#E0193F; --mark-soft:#FCE3E9; --warn-soft:#FBEFD2; --pick:#E07800; --pick-soft:#FDEBD3;
   --ok:#14834F; --ok-soft:#DAF1E5; --bad:#B42318; --bad-soft:#F9E1DE;
   --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --f-body:"Barlow",-apple-system,"Segoe UI",system-ui,sans-serif;
@@ -30,12 +30,12 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#09090B; --surface:#16171A; --ink:#EDEDF0; --muted:#9A9CA5; --line:#2A2B30;
   --accent:#F1F1F3; --accent-ink:#0B0B0D; --accent-soft:#26272C;
-  --mark:#FF4466; --mark-soft:#3D1620; --warn-soft:#3A2F12;
+  --mark:#FF4466; --mark-soft:#3D1620; --warn-soft:#3A2F12; --pick:#FF9F40; --pick-soft:#3D2A12;
   --ok:#4CC88A; --ok-soft:#123826; --bad:#FF8A7A; --bad-soft:#41201C; color-scheme:dark;}}
 :root[data-theme="dark"]{
   --bg:#09090B; --surface:#16171A; --ink:#EDEDF0; --muted:#9A9CA5; --line:#2A2B30;
   --accent:#F1F1F3; --accent-ink:#0B0B0D; --accent-soft:#26272C;
-  --mark:#FF4466; --mark-soft:#3D1620; --warn-soft:#3A2F12;
+  --mark:#FF4466; --mark-soft:#3D1620; --warn-soft:#3A2F12; --pick:#FF9F40; --pick-soft:#3D2A12;
   --ok:#4CC88A; --ok-soft:#123826; --bad:#FF8A7A; --bad-soft:#41201C; color-scheme:dark;}
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -108,6 +108,13 @@ h3{font-family:var(--f-display);font-weight:600;font-size:20px;margin:0}
 .crow.press{transform:scale(.98);background:var(--accent-soft)}
 .crow.pend{box-shadow:inset 4px 0 0 var(--mark);background:var(--mark-soft)}
 .crow.done{box-shadow:inset 4px 0 0 var(--ok)}
+.crow.pick{box-shadow:inset 4px 0 0 var(--pick);background:var(--pick-soft)}
+.pick .stt{background:var(--pick);color:#fff}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.dot.r{background:var(--mark)}.dot.o{background:var(--pick)}
+.seg.st3 button.p1[aria-checked="true"]{background:var(--mark-soft);color:var(--mark)}
+.seg.st3 button.p3[aria-checked="true"]{background:var(--pick-soft);color:var(--pick)}
+.seg.st3 button.p2[aria-checked="true"]{background:var(--ok-soft);color:var(--ok)}
 .hw{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;margin-right:2px;border-radius:99px;background:var(--warn-soft);color:var(--ink);font-variant-numeric:tabular-nums}
 .hrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:10px}
 .hcol{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -303,7 +310,7 @@ function stable(o){if(Array.isArray(o))return "["+o.map(stable).join(",")+"]";if
 const LS="carnet-courses.v1";
 const blankMonth=()=>({c:{},x:{},dir:null,fac:null,ur:null,st:0,mn:"",iu:0,u:0});
 function okCourse(c,k){return c&&typeof c==="object"&&typeof c.d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(c.d)&&mkey(c.d)===k;}
-function cleanCourse(c){const s=v=>String(v??"").slice(0,80);return{d:c.d,f:s(c.f),t:s(c.t),c:s(c.c),p:numOrNull(c.p),n:String(c.n??"").slice(0,200),k:+c.k||0,u:+c.u||0,pd:[1,2].includes(+c.pd)?+c.pd:0,h1:okH(c.h1),h2:okH(c.h2)};}
+function cleanCourse(c){const s=v=>String(v??"").slice(0,80);return{d:c.d,f:s(c.f),t:s(c.t),c:s(c.c),p:numOrNull(c.p),n:String(c.n??"").slice(0,200),k:+c.k||0,u:+c.u||0,pd:[1,2,3].includes(+c.pd)?+c.pd:0,h1:okH(c.h1),h2:okH(c.h2)};}
 function mergeMonth(a,b,k){
   a=a&&typeof a==="object"?a:{};b=b&&typeof b==="object"?b:{};
   const r={c:{},x:{},dir:null,fac:null,ur:null,st:0,mn:"",iu:0,u:Math.max(+a.u||0,+b.u||0)};
@@ -323,7 +330,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 function addCourse(o){const id=uid(),now=Date.now(),k=mkey(o.d);M(k).c[id]={d:o.d,f:o.f,t:o.t,c:o.c,p:o.p??null,n:o.n||"",k:now,u:now,pd:o.pd??1,h1:okH(o.h1),h2:okH(o.h2)};delete M(k).x[id];touch(k);return{id,k};}
 function setDone(k,id,v){const c=S.m[k]&&S.m[k].c[id];if(!c)return;c.pd=v;c.u=Date.now();touch(k);}
-const pendingIn=list=>list.filter(c=>c.pd===1).length;
+const pendingIn=list=>list.filter(c=>c.pd===1||c.pd===3).length;
 function updateCourse(id,oldK,o){
   const old=M(oldK).c[id];if(!old)return;const now=Date.now(),k=mkey(o.d);
   const c=Object.assign({},old,o,{u:now});if(o.d!==old.d)c.k=now;
@@ -457,7 +464,7 @@ async function readShort(txt){
   catch(e){return {err:"Ce code est abîmé. Recopie-le en entier depuis l'autre version."};}
   if(!o||o.v!==3||!Array.isArray(o.d)||!/^\d{4}-\d{2}-\d{2}$/.test(o.a||"")||!/^\d{4}-\d{2}-\d{2}$/.test(o.b||""))return {err:"Ce code ne contient pas de courses."};
   const P=Array.isArray(o.P)?o.P:[],C=Array.isArray(o.C)?o.C:[];const s=v=>String(v??"").slice(0,80);
-  const inc=o.d.filter(r=>Array.isArray(r)&&r.length>=4).map(r=>({d:addDays(o.a,+r[0]||0),f:s(P[r[1]]),t:s(P[r[2]]),c:s(C[r[3]]),n:typeof r[4]==="string"?r[4].slice(0,200):"",p:numOrNull(r[5]),pd:[1,2].includes(+r[6])?+r[6]:0,h1:okH(String(r[7]||"").split("-")[0]),h2:okH(String(r[7]||"").split("-")[1])})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d));
+  const inc=o.d.filter(r=>Array.isArray(r)&&r.length>=4).map(r=>({d:addDays(o.a,+r[0]||0),f:s(P[r[1]]),t:s(P[r[2]]),c:s(C[r[3]]),n:typeof r[4]==="string"?r[4].slice(0,200):"",p:numOrNull(r[5]),pd:[1,2,3].includes(+r[6])?+r[6]:0,h1:okH(String(r[7]||"").split("-")[0]),h2:okH(String(r[7]||"").split("-")[1])})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d));
   const ex=allList().filter(c=>c.d>=o.a&&c.d<=o.b);
   const pool=new Map();ex.forEach(c=>{const k=ckey(c);if(!pool.has(k))pool.set(k,[]);pool.get(k).push(c);});
   const add=[],keep=[];inc.forEach((x,i)=>{const l=pool.get(ckey(x));if(l&&l.length)keep.push([l.shift(),x]);else add.push([x,i]);});
@@ -535,8 +542,8 @@ function topHTML(){
 function renderTop(){const el=$("#top");if(el)el.innerHTML=topHTML();}
 
 function courseRow(c,opts={}){
-  const st=c.pd===1?" pend":c.pd===2?" done":"";
-  return `<button class="crow${st}" data-c="${c.mk}|${c.id}"><span class="no">${c.no}</span><span class="mid"><span class="rt" style="display:block">${esc(route(c))}</span><span class="cl" style="display:block">${fmtWin(c)?`<span class="hw">${esc(fmtWin(c))}</span> `:""}${esc(c.c||"Sans client")}${c.n?" · "+esc(c.n):""}${opts.date?" · "+esc(fmtShort(c.d)):""}</span></span>${c.p!=null?`<span class="pr">${esc(euro(c.p))}</span>`:""}${c.pd===1?'<span class="stt">À valider</span>':c.pd===2?'<span class="stt">✓ Faite</span>':""}</button>`;
+  const st=c.pd===1?" pend":c.pd===3?" pick":c.pd===2?" done":"";
+  return `<button class="crow${st}" data-c="${c.mk}|${c.id}"><span class="no">${c.no}</span><span class="mid"><span class="rt" style="display:block">${esc(route(c))}</span><span class="cl" style="display:block">${fmtWin(c)?`<span class="hw">${esc(fmtWin(c))}</span> `:""}${esc(c.c||"Sans client")}${c.n?" · "+esc(c.n):""}${opts.date?" · "+esc(fmtShort(c.d)):""}</span></span>${c.p!=null?`<span class="pr">${esc(euro(c.p))}</span>`:""}${c.pd===1?'<span class="stt">À ramasser</span>':c.pd===3?'<span class="stt">Ramassée</span>':c.pd===2?'<span class="stt">✓ Livrée</span>':""}</button>`;
 }
 function bindRows(root){root.querySelectorAll("[data-c]").forEach(b=>{
   const [k,id]=b.dataset.c.split("|");let timer=null,long=false,sx=0,sy=0;
@@ -546,7 +553,9 @@ function bindRows(root){root.querySelectorAll("[data-c]").forEach(b=>{
   ["pointerup","pointercancel","pointerleave"].forEach(ev=>b.addEventListener(ev,cancel));
   b.addEventListener("contextmenu",e=>{e.preventDefault();if(!long){long=true;cancel();openForm({k,id});}});
   b.onclick=()=>{if(long){long=false;return;}const c=S.m[k]&&S.m[k].c[id];
-    if(c&&c.pd===1){setDone(k,id,2);render();toast("✓ N°"+(monthList(k).find(x=>x.id===id)||{}).no+" validée",()=>{setDone(k,id,1);render();});}
+    const no=(monthList(k).find(x=>x.id===id)||{}).no;
+    if(c&&c.pd===1){setDone(k,id,3);render();toast("📦 N°"+no+" ramassée",()=>{setDone(k,id,1);render();});}
+    else if(c&&c.pd===3){setDone(k,id,2);render();toast("✓ N°"+no+" livrée",()=>{setDone(k,id,3);render();});}
     else openForm({k,id});};});}
 
 function render(){
@@ -580,9 +589,9 @@ function viewJour(){
    :`<div class="card stack" style="gap:8px"><h3>Première course</h3><p class="small" style="margin:0">Touche <b>+ Course</b> pour noter ta première course. Tes trajets habituels apparaîtront ensuite ici : un seul appui suffira pour les ajouter. Tu peux aussi importer tes notes de l'appli Notes dans <b>Réglages</b>.</p></div>`}
   <section class="stack" style="gap:8px">
     <div class="label" style="display:flex;justify-content:space-between"><span>Courses du jour</span>${total?`<span>${esc(euro(total))}</span>`:""}</div>
-    ${pendingIn(day)?`<div class="pendnote">${plural(pendingIn(day),"course")} à valider : touche-${pendingIn(day)>1?"les":"la"} quand ${pendingIn(day)>1?"elles sont faites":"elle est faite"}.</div>`:""}
+    ${pendingIn(day)?(()=>{const a=day.filter(c=>c.pd===1).length,b=day.filter(c=>c.pd===3).length;return `<div class="pendnote">${[a?`<span class="dot r"></span>${a} à ramasser`:"",b?`<span class="dot o"></span>${b} à livrer`:""].filter(Boolean).join(" · ")}</div>`;})():""}
     <div class="list" id="dayList">${day.length?day.map(c=>courseRow(c)).join(""):'<div class="empty">Aucune course notée ce jour.</div>'}</div>
-    ${day.length?'<p class="small" style="margin:0">Rouge = à faire, vert = faite. Touche une course rouge pour la valider. Appui long sur n\'importe quelle course pour la modifier.</p>':""}
+    ${day.length?'<p class="small" style="margin:0">1er appui : rouge → orange (ramassée). 2e appui : orange → vert (livrée). Appui long sur n\'importe quelle course pour la modifier.</p>':""}
   </section></div>`;
 }
 function bindJour(){
@@ -1009,7 +1018,7 @@ function openForm(ref,defDate){
       <div class="field"><label for="fp">Prix (€, facultatif)</label><input class="inp" id="fp" inputmode="decimal" value="${c.p!=null?String(c.p).replace(".",","):""}" placeholder="—"></div>
       <div class="field" style="flex:2"><label for="fn">Note (facultatif)</label><input class="inp" id="fn" value="${esc(c.n)}" placeholder="attente, colis…"></div>
     </div>
-    ${edit?`<label class="chk"><input type="checkbox" id="fdone" ${c.pd===1?"":"checked"}> Course faite</label>`:""}
+    ${edit?`<div class="field"><label>État</label><div class="seg st3" id="fst" role="radiogroup">${[[1,"À ramasser"],[3,"Ramassée"],[2,"Livrée"]].map(([v,l])=>`<button type="button" role="radio" data-v="${v}" class="p${v}" aria-checked="${(c.pd||2)===v}">${l}</button>`).join("")}</div></div>`:""}
     <div class="msg bad" id="fmsg"></div>
     <button class="btn block" type="submit">${edit?"Enregistrer":"Ajouter la course"}</button>
     ${edit?'<div id="delZone"><button type="button" class="btn ghost block" id="fdel" style="color:var(--bad)">Supprimer cette course</button></div>':""}
@@ -1028,6 +1037,7 @@ function openForm(ref,defDate){
   $("#fp").oninput=()=>{priceTouched=$("#fp").value.trim()!=="";};
   $("#fsw").onclick=()=>{const a=$("#ff").value;$("#ff").value=$("#ft").value;$("#ft").value=a;autoPrice();};
   refreshP();refreshC();
+  if($("#fst"))$("#fst").querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{$("#fst").querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-checked",x===b));});
   document.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{const [a,z]=b.dataset.h.split("|");$("#fh1").value=a;$("#fh2").value=z;});
   $("#fhx").onclick=()=>{$("#fh1").value="";$("#fh2").value="";};
   $("#fx").onclick=closeSheet;
@@ -1042,7 +1052,7 @@ function openForm(ref,defDate){
     const h1=okH($("#fh1").value),h2=okH($("#fh2").value);
     if(h1&&h2&&h2<=h1){$("#fmsg").textContent="L'heure de fin doit être après l'heure de début.";return;}
     const o={d,f,t,c:cl,p,n:$("#fn").value.trim().slice(0,200),h1,h2};
-    if(edit){const done=$("#fdone").checked;o.pd=done?(edit.pd?2:0):1;}
+    if(edit){const v=+($("#fst [aria-checked=true]")||{dataset:{v:2}}).dataset.v;o.pd=v===2?(edit.pd?2:0):v;}
     closeSheet();
     if(edit){
       if(typed&&norm(typed)===norm(edit.c)&&typed!==edit.c){o.c=typed;updateCourse(ref.id,ref.k,o);const n=renameClientAll(norm(typed),typed);render();toast(`Nom corrigé : « ${typed} » sur ${plural(n+1,"course")}.`);}
