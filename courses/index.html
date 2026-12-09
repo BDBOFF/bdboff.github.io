@@ -718,11 +718,15 @@ function csvText(list){
   const q=v=>{v=String(v??"");return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
   return "﻿"+["Date;N°;Départ;Arrivée;Client;Horaire;Prix;Note"].concat(list.map(c=>{const x=parseD(c.d);return [pad(x.getDate())+"/"+pad(x.getMonth()+1)+"/"+x.getFullYear(),c.no,c.f,c.t,c.c,fmtWin(c),c.p!=null?String(c.p).replace(".",","):"",c.n].map(q).join(";");})).join("\r\n");
 }
-async function saveFile(name,text,msgEl){
+async function saveFile(name,text,msgEl,mime,onOk){
+  mime=mime||"text/csv;charset=utf-8";
   try{const dl=window.claude&&window.claude.use?await claude.use("downloads"):null;
-    if(dl){await dl.save({filename:name,data:text});msgEl&&(msgEl.className="msg ok",msgEl.textContent="Fichier enregistré.");return;}}catch(e){if(e&&e.code==="cancelled"){return;}}
-  try{const url=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
-    msgEl&&(msgEl.className="msg ok",msgEl.textContent="Fichier prêt : regarde dans Téléchargements.");}catch(e){msgEl&&(msgEl.className="msg bad",msgEl.textContent="Le fichier n'a pas pu être créé ici.");}
+    if(dl){await dl.save({filename:name,data:text});msgEl&&(msgEl.className="msg ok",msgEl.textContent="Fichier enregistré.");onOk&&onOk();return;}}catch(e){if(e&&e.code==="cancelled"){return;}}
+  try{const file=new File([text],name,{type:mime.split(";")[0]});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});msgEl&&(msgEl.className="msg ok",msgEl.textContent="C'est enregistré. Choisis « Enregistrer dans Fichiers » si ce n'était pas fait.");onOk&&onOk();return;}
+  }catch(e){if(e&&e.name==="AbortError"){msgEl&&(msgEl.className="msg",msgEl.textContent="Enregistrement annulé.");return;}}
+  try{const url=URL.createObjectURL(new Blob([text],{type:mime}));const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+    msgEl&&(msgEl.className="msg ok",msgEl.textContent="Fichier prêt : regarde dans Téléchargements.");onOk&&onOk();}catch(e){msgEl&&(msgEl.className="msg bad",msgEl.textContent="Le fichier n'a pas pu être créé ici.");}
 }
 async function copyText(text,box,msg){
   try{await navigator.clipboard.writeText(text);msg.className="msg ok";msg.textContent="Copié. Colle-le où tu veux.";box.hidden=true;}
@@ -939,6 +943,13 @@ function viewPlus(){
     <div class="field"><label for="codeIn">Coller un code</label><textarea class="codebox" id="codeIn" placeholder="CRS3:…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></div>
     <button class="btn" id="loadCode">Charger le code</button><div class="msg" id="loadMsg"></div>
   </section>
+  <section class="card stack" id="backup"><div class="label">Sauvegarde en fichier</div>
+    <p class="small" style="margin:0">Enregistre toutes tes données (courses, horaires, états, factures, URSSAF) dans un fichier, par exemple dans <b>Fichiers → iCloud Drive</b>. Tu pourras le recharger ici, sur un autre iPhone ou sur ton Mac.</p>
+    <div class="small" id="bkLast">${(()=>{let t=0;try{t=+localStorage.getItem(LS+".bk")||0;}catch(e){}if(!t)return "Aucune sauvegarde faite sur cet appareil.";const d=Math.floor((Date.now()-t)/864e5);return "Dernière sauvegarde : "+new Date(t).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})+(d>=7?` · <b style="color:var(--mark)">il y a ${d} jours, pense à en refaire une</b>`:"");})()}</div>
+    <div class="row2"><button class="btn" id="bkSave">💾 Sauvegarder</button><button class="btn ghost" id="bkLoad">📂 Charger</button></div>
+    <input type="file" id="bkFile" accept=".txt,.crs,text/plain" hidden>
+    <div class="msg" id="bkMsg"></div>
+  </section>
   <section class="card stack"><div class="label">Tout exporter</div><p class="small" style="margin:0">Toutes tes courses dans un fichier à ouvrir avec Excel ou Numbers.</p><button class="btn ghost" id="csvAll">Fichier Excel (CSV)</button><div class="msg" id="csvMsg"></div></section>
   <section class="card stack" id="deskCard" hidden><div class="label">Sur ton Mac ou ton PC</div><p class="small" style="margin:0">Installe le carnet comme une vraie application, avec sa fenêtre et ton logo. Tes courses restent sauvegardées sur ton compte.</p><button class="btn" id="deskBtn">Installer l'application</button><div class="msg" id="deskMsg"></div></section>
   ${inClaude?"":`<section class="card stack"><div class="label">Sur l'écran d'accueil</div><p class="small" style="margin:0">Dans Safari, touche Partager puis « Sur l'écran d'accueil » pour ouvrir le carnet comme une appli. Attention : l'icône garde ses propres données, séparées de Safari. Utilise le code de transfert pour passer de l'un à l'autre.</p></section>`}
@@ -978,6 +989,16 @@ function bindPlus(){
     $("#lNo").onclick=()=>{el.innerHTML="";};
     $("#lYes").onclick=()=>{applyShort(r);$("#codeIn").value="";el.className="msg ok";el.textContent=`C'est à jour : ${plural(countAll(),"course")} au total.`;renderTop();};
   };
+  $("#bkSave").onclick=async()=>{const code=await exportCode();const d=today();
+    saveFile("carnet-courses-"+d+".txt",code+"\n",$("#bkMsg"),"text/plain;charset=utf-8",()=>{try{localStorage.setItem(LS+".bk",String(Date.now()));}catch(e){}const el=$("#bkLast");if(el)el.textContent="Dernière sauvegarde : aujourd'hui ("+plural(countAll(),"course")+").";});};
+  $("#bkLoad").onclick=()=>{$("#bkFile").value="";$("#bkFile").click();};
+  $("#bkFile").onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const el=$("#bkMsg");
+    let txt="";try{txt=await f.text();}catch(_){el.className="msg bad";el.textContent="Impossible de lire ce fichier.";return;}
+    if(!/CRS[123]/i.test(txt)){el.className="msg bad";el.textContent="Ce fichier n'est pas une sauvegarde du carnet.";return;}
+    const r=await readShort(txt);
+    if(r&&r.err){el.className="msg bad";el.textContent=r.err;return;}
+    if(r){applyShort(r);el.className="msg ok";el.textContent="Sauvegarde chargée : "+plural(countAll(),"course")+" au total.";renderTop();return;}
+    const [ok,msg]=await importCode(txt);el.className="msg "+(ok?"ok":"bad");el.textContent=ok?"Sauvegarde chargée. "+msg:msg;if(ok)renderTop();};
   $("#csvAll").onclick=()=>saveFile("courses-toutes.csv",csvText(allList()),$("#csvMsg"));
   $("#wipe").onclick=()=>{
     $("#wipeZone").innerHTML=`<div class="confirm"><b>Effacer ${plural(countAll(),"course")} ?</b><span class="small" style="color:var(--ink)">Crée d'abord un code de transfert si tu veux garder une copie.${sync==="account"?" L'effacement touche aussi ta sauvegarde sur le compte.":""}</span><div class="row2"><button class="btn ghost" id="wNo">Annuler</button><button class="btn danger" id="wYes">Effacer</button></div></div>`;
