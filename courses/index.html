@@ -54,7 +54,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .sync.on b{background:var(--ok)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
 .stack{display:flex;flex-direction:column;gap:14px}
-.label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.label{font-size:19px;font-weight:700;line-height:1.25;color:var(--ink);align-items:baseline}
+.label>span+span{font-size:14px;font-weight:600;color:var(--muted)}
 .small{font-size:14px;color:var(--muted)}
 h2{font-family:var(--f-display);font-weight:700;font-size:26px;margin:0;line-height:1.1;text-wrap:balance}
 h3{font-family:var(--f-display);font-weight:600;font-size:20px;margin:0}
@@ -67,6 +68,15 @@ h3{font-family:var(--f-display);font-weight:600;font-size:20px;margin:0}
 .ttl:active{background:var(--accent-soft)}
 .ttl h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .car{font-size:14px;color:var(--mark);flex:none}
+.ygrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:64px;gap:8px}
+.ycell{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;padding:10px 4px 8px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.ycell b{font-family:var(--f-display);font-size:24px;font-weight:700;line-height:1}
+.ycell span{font-size:13px;color:var(--muted);margin-top:2px}
+.ycell.empty b{color:var(--muted);font-weight:500}
+.ycell.cur{border-color:var(--mark)}
+.ycell.sel{background:var(--mark);border-color:var(--mark);color:#fff}
+.ycell.sel span,.ycell.sel b{color:#fff}
+@media (min-width:900px){.ygrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .mcell{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px;border-radius:12px;background:var(--bg);border:1px solid transparent}
 .mcell b{font-weight:700;font-size:16px}
@@ -620,6 +630,7 @@ function viewMois(){
   const ml=monthList(selMonth),days=new Set(ml.map(c=>c.d)).size,tot=ml.reduce((s,c)=>s+(c.p||0),0);
   return `<div class="stack v-mois">
   <div class="nav"><button class="arrow" id="mPrev" aria-label="Mois précédent">‹</button><div class="t"><button class="ttl" id="pick" aria-label="Choisir un mois"><h2>${esc(monthLabel(selMonth))}</h2><span class="car" aria-hidden="true">▾</span></button></div><button class="arrow" id="mNext" aria-label="Mois suivant">›</button></div>
+  <div class="ygrid">${Array.from({length:12},(_,i)=>{const k=selMonth.slice(0,4)+"-"+pad(i+1),n=countMonth(k);return `<button class="ycell ${k===selMonth?"sel":""} ${k===mkey(today())?"cur":""} ${n?"":"empty"}" data-ym="${k}"><b class="num">${n}</b><span>${MOIS3[i]}</span></button>`;}).join("")}</div>
   <div class="card sum"><div><span class="v">${ml.length}</span><span class="k">courses</span></div><div><span class="v">${days}</span><span class="k">jours travaillés</span></div><div><span class="v">${days?(ml.length/days).toLocaleString("fr-FR",{maximumFractionDigits:1}):0}</span><span class="k">par jour</span></div>${pendingIn(ml)?`<div><span class="v" style="color:var(--mark)">${pendingIn(ml)}</span><span class="k">à valider</span></div>`:""}${tot?`<div><span class="v">${esc(euro(tot))}</span><span class="k">prix notés</span></div>`:""}</div>
   ${ml.length?`<input class="search" id="q" type="search" placeholder="🔍 Chercher un client ou une ville" value="${esc(query)}" autocomplete="off">`:""}
   <div id="mList"></div></div>`;
@@ -644,6 +655,7 @@ function renderMonthList(){
 }
 function bindMois(){
   $("#pick").onclick=()=>openMonthPicker(selMonth,k=>{selMonth=k;render();});
+  document.querySelectorAll(".ygrid [data-ym]").forEach(b=>b.onclick=()=>{selMonth=b.dataset.ym;query="";render();});
   $("#mPrev").onclick=()=>{selMonth=addMonths(selMonth,-1);render();};
   $("#mNext").onclick=()=>{selMonth=addMonths(selMonth,1);render();};
   if($("#q"))$("#q").oninput=e=>{query=e.target.value;renderMonthList();};
