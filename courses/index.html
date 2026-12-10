@@ -214,8 +214,11 @@ textarea.inp{padding:10px 12px;min-height:160px;font-size:15px;line-height:1.35;
 .tab .emo{font-style:normal;font-size:24px;line-height:28px;opacity:.55;filter:grayscale(.35);transition:transform .15s,opacity .15s,filter .15s}
 .tab[aria-current="page"] .emo{opacity:1;filter:none;transform:scale(1.15)}
 .tab[aria-current="page"]{color:var(--mark)}
-.fab{position:fixed;z-index:21;right:max(18px,calc(env(safe-area-inset-right,0px) + 18px));bottom:calc(78px + env(safe-area-inset-bottom,0px));height:56px;padding:0 20px 0 16px;border-radius:28px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:17px;display:flex;align-items:center;gap:6px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
-.fab svg{width:24px;height:24px}
+.fab{position:fixed;z-index:21;right:max(16px,calc(env(safe-area-inset-right,0px) + 16px));bottom:calc(82px + env(safe-area-inset-bottom,0px));width:76px;height:76px;border-radius:50%;background:var(--mark);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;box-shadow:0 8px 22px rgba(224,25,63,.42);transition:transform .12s}
+.fab:active{transform:scale(.94)}
+.fab b{font-size:30px;line-height:26px;font-weight:600}
+.fab span{font-weight:700;font-size:13px}
+
 @media (min-width:600px) and (max-width:899px){.fab{right:calc(50% - 262px)}}
 /* sheet */
 .sheetwrap{position:fixed;inset:0;z-index:40;background:rgba(5,15,25,.45);display:flex;align-items:flex-end;justify-content:center}
@@ -534,7 +537,7 @@ const TABS=[["jour","Jour","📅"],["mois","Mois","🗓️"],["bilan","Bilan","�
 function renderTabs(){
   $("#tabs").innerHTML=TABS.map(([k,l,e])=>`<button class="tab" data-tab="${k}" ${tab===k?'aria-current="page"':""}><i class="emo" aria-hidden="true">${e}</i><span>${l}</span></button>`).join("");
   document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;saveUI();render();window.scrollTo(0,0);});
-  $("#fabslot").innerHTML=(tab==="jour"||tab==="mois")?`<button class="fab" id="fab">${ICON.add}Course</button>`:"";
+  $("#fabslot").innerHTML=(tab==="jour"||tab==="mois")?`<button class="fab" id="fab" aria-label="Ajouter une course"><b>+</b><span>Course</span></button>`:"";
   if($("#fab"))$("#fab").onclick=()=>openForm(null,tab==="jour"?selDay:(mkey(today())===selMonth?today():selMonth+"-01"));
 }
 function topHTML(){
@@ -586,11 +589,11 @@ function viewJour(){
     <div class="counter"><div class="v">${wk}</div><div class="k">Semaine</div></div>
     <button class="counter" id="goMonth" style="text-align:left"><div class="v">${ml.length}</div><div class="k">${esc(capf(MOIS[+k.slice(5)-1]))}</div></button>
   </div>
-  ${cb.length?`<section class="stack" style="gap:8px"><div class="label">Ajout rapide · un appui = une course</div>
+  ${cb.length?`<section class="stack" style="gap:8px"><div class="label">⚡ Ajout rapide · un appui = une course</div>
     <div class="quick">${cb.map((q,i)=>`<button class="qchip" data-q="${i}"><span class="r">${esc(route(q))}</span><span class="c">${esc(q.c||"Sans client")}</span></button>`).join("")}</div></section>`
    :`<div class="card stack" style="gap:8px"><h3>Première course</h3><p class="small" style="margin:0">Touche <b>+ Course</b> pour noter ta première course. Tes trajets habituels apparaîtront ensuite ici : un seul appui suffira pour les ajouter. Tu peux aussi importer tes notes de l'appli Notes dans <b>Réglages</b>.</p></div>`}
   <section class="stack" style="gap:8px">
-    <div class="label" style="display:flex;justify-content:space-between"><span>Courses du jour</span>${total?`<span>${esc(euro(total))}</span>`:""}</div>
+    <div class="label" style="display:flex;justify-content:space-between"><span>🚚 Courses du jour</span>${total?`<span>${esc(euro(total))}</span>`:""}</div>
     ${pendingIn(day)?(()=>{const a=day.filter(c=>c.pd===1).length,b=day.filter(c=>c.pd===3).length;return `<div class="pendnote">${[a?`<span class="dot r"></span>${a} à ramasser`:"",b?`<span class="dot o"></span>${b} à livrer`:""].filter(Boolean).join(" · ")}</div>`;})():""}
     <div class="list" id="dayList">${day.length?day.map(c=>courseRow(c)).join(""):'<div class="empty">Aucune course notée ce jour.</div>'}</div>
     ${day.length?'<p class="small" style="margin:0">1er appui : rouge → orange (ramassée). 2e appui : orange → vert (livrée). Appui long sur n\'importe quelle course pour la modifier.</p>':""}
@@ -618,7 +621,7 @@ function viewMois(){
   return `<div class="stack v-mois">
   <div class="nav"><button class="arrow" id="mPrev" aria-label="Mois précédent">‹</button><div class="t"><button class="ttl" id="pick" aria-label="Choisir un mois"><h2>${esc(monthLabel(selMonth))}</h2><span class="car" aria-hidden="true">▾</span></button></div><button class="arrow" id="mNext" aria-label="Mois suivant">›</button></div>
   <div class="card sum"><div><span class="v">${ml.length}</span><span class="k">courses</span></div><div><span class="v">${days}</span><span class="k">jours travaillés</span></div><div><span class="v">${days?(ml.length/days).toLocaleString("fr-FR",{maximumFractionDigits:1}):0}</span><span class="k">par jour</span></div>${pendingIn(ml)?`<div><span class="v" style="color:var(--mark)">${pendingIn(ml)}</span><span class="k">à valider</span></div>`:""}${tot?`<div><span class="v">${esc(euro(tot))}</span><span class="k">prix notés</span></div>`:""}</div>
-  ${ml.length?`<input class="search" id="q" type="search" placeholder="Chercher un client ou une ville" value="${esc(query)}" autocomplete="off">`:""}
+  ${ml.length?`<input class="search" id="q" type="search" placeholder="🔍 Chercher un client ou une ville" value="${esc(query)}" autocomplete="off">`:""}
   <div id="mList"></div></div>`;
 }
 function renderMonthList(){
@@ -677,7 +680,7 @@ function viewBilan(){
   return `<div class="stack v-bilan">
   <div class="nav"><button class="arrow" id="bPrev" aria-label="Mois précédent">‹</button><div class="t"><button class="ttl" id="pick" aria-label="Choisir un mois"><h2>${esc(monthLabel(k))}</h2><span class="car" aria-hidden="true">▾</span></button></div><button class="arrow" id="bNext" aria-label="Mois suivant">›</button></div>
   <section class="card stack">
-    <div class="label">Comparer avec la direction</div>
+    <div class="label">🏢 Comparer avec la direction</div>
     <div class="cmp">
       <div class="field"><label>Mes notes</label><div class="inp big" style="display:flex;align-items:center;background:var(--accent-soft);border-color:transparent">${ml.length}</div></div>
       <div class="field"><label for="dirIn">Selon la direction</label><input class="inp big" id="dirIn" inputmode="numeric" placeholder="—" value="${m.dir??""}"></div>
@@ -690,13 +693,13 @@ function viewBilan(){
     <div class="stack" style="gap:8px" id="verdict">${verdictHTML(k)}</div>
     <button class="linkbtn" id="toSuivi" style="align-self:flex-start;padding-left:0">Voir le suivi de tous les mois →</button>
   </section>
-  ${ml.length?`<section class="card stack"><div class="label">Par client</div>${(g=>g.length?barsHTML(g.map(x=>({l:x.l+" ("+x.names.size+")",n:x.n})),5)+'<div class="label" style="margin-top:4px">Détail</div>':"")(clientGroups(ml))}${barsHTML(byClient,12)}</section>
-  <section class="card stack"><div class="label">Par trajet</div>${barsHTML(byRoute,10)}</section>
-  <section class="card stack"><div class="label">Par semaine</div>${barsHTML(byWeek,6)}</section>`:`<div class="card empty">Pas encore de course ce mois-ci.</div>`}
-  <section class="card stack"><div class="label" style="display:flex;justify-content:space-between"><span>Année ${y}</span><span>${plural(ytot,"course")}</span></div>
+  ${ml.length?`<section class="card stack"><div class="label">👥 Par client</div>${(g=>g.length?barsHTML(g.map(x=>({l:x.l+" ("+x.names.size+")",n:x.n})),5)+'<div class="label" style="margin-top:4px">Détail</div>':"")(clientGroups(ml))}${barsHTML(byClient,12)}</section>
+  <section class="card stack"><div class="label">🛣️ Par trajet</div>${barsHTML(byRoute,10)}</section>
+  <section class="card stack"><div class="label">📆 Par semaine</div>${barsHTML(byWeek,6)}</section>`:`<div class="card empty">Pas encore de course ce mois-ci.</div>`}
+  <section class="card stack"><div class="label" style="display:flex;justify-content:space-between"><span>📈 Année ${y}</span><span>${plural(ytot,"course")}</span></div>
     <div class="year">${yc.map((n,i)=>`<button class="ycol ${y+"-"+pad(i+1)===k?"cur":""}" data-ym="${y}-${pad(i+1)}" aria-label="${esc(MOIS[i])} : ${n}"><span class="yv">${n||""}</span><span class="yb" style="display:block;height:${(n/ymax*100).toFixed(1)}%"></span><span class="ym">${MOIS3[i].slice(0,1)}</span></button>`).join("")}</div>
   </section>
-  <section class="card stack"><div class="label">Récapitulatif</div>
+  <section class="card stack"><div class="label">📋 Récapitulatif</div>
     <p class="small" style="margin:0">Le détail du mois au format de tes notes, prêt à coller dans un message ou un e-mail.</p>
     <div class="row2"><button class="btn" id="copyRecap">Copier le récap</button><button class="btn ghost" id="csvMonth">Fichier Excel (CSV)</button></div>
     <textarea class="codebox" id="recapBox" readonly hidden></textarea><div class="msg" id="recapMsg"></div>
@@ -783,7 +786,7 @@ function viewSuivi(){
   return `<div class="stack v-suivi">
   <div class="nav"><button class="arrow" id="yPrev" aria-label="Année précédente">‹</button><div class="t"><button class="ttl" id="pick" aria-label="Choisir une année"><h2>Suivi ${esc(y)}</h2><span class="car" aria-hidden="true">▾</span></button><div class="small">Factures et nombre de courses, mois par mois</div></div><button class="arrow" id="yNext" aria-label="Année suivante">›</button></div>
   <div class="card sum g2"><div><span class="v">${totN}</span><span class="k">courses</span></div><div><span class="v">${esc(euro(Math.round(totF*100)/100))}</span><span class="k">facturés</span></div><div><span class="v">${esc(euro(Math.round(totU*100)/100))}</span><span class="k">URSSAF</span></div><div><span class="v net">${esc(euro(Math.round(totNet*100)/100))}</span><span class="k">net encaissé</span></div><div><span class="v">${totFN?esc(euro(Math.round(totF/totFN*100)/100)):"—"}</span><span class="k">facturé / course</span></div><div><span class="v">${billed.length}</span><span class="k">mois facturés</span></div></div>
-  <section class="card stack"><div class="label">${useF?"Factures par mois (€)":"Courses par mois"}</div>
+  <section class="card stack"><div class="label">${useF?"💶 Factures par mois (€)":"📈 Courses par mois"}</div>
     <div class="year">${st.map((x,i)=>{const v=useF?(x.fac||0):x.n;const mx=useF?maxF:maxN;return `<button class="ycol ${x.k===cur?"cur":""}" data-sm="${x.k}" aria-label="${esc(MOIS[i])}"><span class="yv">${v?(useF?kfmt(v):v):""}</span><span class="yb" style="display:block;height:${(v/mx*100).toFixed(1)}%"></span><span class="ym">${MOIS3[i].slice(0,1)}</span></button>`;}).join("")}</div>
   </section>
   ${clientSection(y)}
@@ -813,7 +816,7 @@ function clientSection(y){
   const cl=clientYear(y);if(!cl.length)return "";
   const max=cl[0].n,shown=clientsAll?cl:cl.slice(0,8),gr=clientGroups(yearList(y));
   const gmax=Math.max(max,...gr.map(g=>g.n));
-  return `<section class="card stack"><div class="label" style="display:flex;justify-content:space-between"><span>Courses par client · ${esc(y)}</span><span>${plural(cl.length,"client")}</span></div>
+  return `<section class="card stack"><div class="label" style="display:flex;justify-content:space-between"><span>👥 Courses par client · ${esc(y)}</span><span>${plural(cl.length,"client")}</span></div>
   ${gr.length?`<div class="bars">${gr.map((g,i)=>`<button class="bar cbtn grp" data-cg="${i}"><span class="n">${esc(g.l)} <small>(${g.names.size})</small></span><span class="track"><span class="fill" style="display:block;width:${(g.n/gmax*100).toFixed(1)}%"></span></span><span class="v">${g.n}</span></button>`).join("")}</div><div class="label" style="margin-top:4px">Détail</div>`:""}
   <div class="bars">${shown.map((r,i)=>`<button class="bar cbtn" data-cl="${i}"><span class="n">${esc(r.l)}</span><span class="track"><span class="fill" style="display:block;width:${(r.n/gmax*100).toFixed(1)}%"></span></span><span class="v">${r.n}</span></button>`).join("")}</div>
   ${cl.length>shown.length?`<button class="linkbtn" id="clMore" style="align-self:flex-start;padding-left:0">Voir les ${cl.length} clients</button>`:""}
@@ -829,8 +832,8 @@ function openClientSheet(y,r){
   <div class="sum"><div><span class="v">${r.n}</span><span class="k">courses en ${esc(y)}</span></div><div><span class="v">${active?(r.n/active).toLocaleString("fr-FR",{maximumFractionDigits:1}):0}</span><span class="k">par mois actif</span></div><div><span class="v">${esc(capf(MOIS[best]))}</span><span class="k">meilleur mois (${r.mo[best]})</span></div></div>
   <div class="year">${r.mo.map((n,i)=>`<span class="ycol ${y+"-"+pad(i+1)===cur?"cur":""}"><span class="yv">${n||""}</span><span class="yb" style="display:block;height:${(n/mx*100).toFixed(1)}%"></span><span class="ym">${MOIS3[i].slice(0,1)}</span></span>`).join("")}</div>
   <div class="bars">${r.mo.map((n,i)=>n?`<div class="bar"><span class="n">${esc(capf(MOIS[i]))}</span><span class="track"><span class="fill" style="display:block;width:${(n/mx*100).toFixed(1)}%"></span></span><span class="v">${n}</span></div>`:"").join("")}</div>
-  ${r.group?`<div class="label">Par cave</div>${barsHTML(groupCount(list,c=>norm(c.c),c=>c.c),20)}`:""}
-  <div class="label">Trajets les plus faits</div>${barsHTML(routes,6)}
+  ${r.group?`<div class="label">🍷 Par cave</div>${barsHTML(groupCount(list,c=>norm(c.c),c=>c.c),20)}`:""}
+  <div class="label">🛣️ Trajets les plus faits</div>${barsHTML(routes,6)}
   ${r.group?`<p class="small" style="margin:0">Ce total regroupe tous les clients dont le nom commence par « ${esc(r.l.slice(9))} ».</p>`:""}<form id="rnf" ${r.group?"hidden":""} class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:14px" autocomplete="off">
     <div class="field"><label for="rnIn">Renommer ce client</label><input class="inp" id="rnIn" value="${esc(r.k?r.l:"")}" placeholder="Nom du client"></div>
     <p class="small" style="margin:0">Le changement touche toutes ses courses, tous mois confondus. Si tu mets le nom d'un autre client (par exemple « Jo Malone » pour « Jonmalone »), les deux sont regroupés.</p>
@@ -930,14 +933,14 @@ function viewPlus(){
     :sync==="error"?"La sauvegarde sur ton compte ne répond pas. Tes courses restent gardées sur cet appareil."
     :inClaude?"Connexion à ton compte…":"Version sans compte : tes courses sont gardées dans ce navigateur. Utilise le code de transfert pour les passer sur la version Claude, ou pour faire une copie de secours.";
   return `<div class="stack v-plus">
-  <h2>Réglages</h2>
-  <section class="card stack"><div class="label">Sauvegarde</div><p style="margin:0">${esc(syncTxt)}</p><p class="small" style="margin:0">${plural(countAll(),"course")} enregistrée${countAll()>1?"s":""} au total.</p></section>
-  <section class="card stack"><div class="label">Importer depuis l'appli Notes</div>
+  <h2>⚙️ Réglages</h2>
+  <section class="card stack"><div class="label">☁️ Sauvegarde</div><p style="margin:0">${esc(syncTxt)}</p><p class="small" style="margin:0">${plural(countAll(),"course")} enregistrée${countAll()>1?"s":""} au total.</p></section>
+  <section class="card stack"><div class="label">📥 Importer depuis l'appli Notes</div>
     <p class="small" style="margin:0">Copie ta note du mois (par exemple « Novembre ») et colle-la ici. Le format de tes notes est reconnu : une ligne de date <code>2/11</code>, puis <code>1- cannes nice Dior</code>. Rien n'est en double si tu importes deux fois la même note.</p>
     <textarea class="inp" id="notesIn" placeholder="2/11&#10;1- cannes nice Dior&#10;2- cannes cannes nicolas&#10;3/11&#10;3- cannes villefranche sur mer Berluti"></textarea>
     <div class="row2"><div class="field" style="flex:0 0 120px"><label for="yearIn">Année</label><input class="inp" id="yearIn" inputmode="numeric" value="${new Date().getFullYear()}"></div><button class="btn" id="parseBtn" style="align-self:flex-end">Analyser</button></div>
   </section>
-  <section class="card stack" id="transfer"><div class="label">Transférer mes courses</div>
+  <section class="card stack" id="transfer"><div class="label">🔁 Transférer mes courses</div>
     <p class="small" style="margin:0">Choisis la période, crée le code, puis colle-le dans l'autre version : pour cette période, l'autre version devient identique à celle-ci (ajouts, corrections et suppressions compris).</p>
     <div class="seg" id="perSeg" role="radiogroup"><button type="button" role="radio" data-v="week" aria-checked="${xferKind==="week"}">7 derniers jours</button><button type="button" role="radio" data-v="month" aria-checked="${xferKind==="month"}">Ce mois-ci</button><button type="button" role="radio" data-v="all" aria-checked="${xferKind==="all"}">Tout</button></div>
     <button class="btn ghost" id="mkCode">Créer mon code</button>
@@ -945,17 +948,17 @@ function viewPlus(){
     <div class="field"><label for="codeIn">Coller un code</label><textarea class="codebox" id="codeIn" placeholder="CRS3:…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></div>
     <button class="btn" id="loadCode">Charger le code</button><div class="msg" id="loadMsg"></div>
   </section>
-  <section class="card stack" id="backup"><div class="label">Sauvegarde en fichier</div>
+  <section class="card stack" id="backup"><div class="label">💾 Sauvegarde en fichier</div>
     <p class="small" style="margin:0">Enregistre toutes tes données (courses, horaires, états, factures, URSSAF) dans un fichier, par exemple dans <b>Fichiers → iCloud Drive</b>. Tu pourras le recharger ici, sur un autre iPhone ou sur ton Mac.</p>
     <div class="small" id="bkLast">${(()=>{let t=0;try{t=+localStorage.getItem(LS+".bk")||0;}catch(e){}if(!t)return "Aucune sauvegarde faite sur cet appareil.";const d=Math.floor((Date.now()-t)/864e5);return "Dernière sauvegarde : "+new Date(t).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})+(d>=7?` · <b style="color:var(--mark)">il y a ${d} jours, pense à en refaire une</b>`:"");})()}</div>
     <div class="row2"><button class="btn" id="bkSave">💾 Sauvegarder</button><button class="btn ghost" id="bkLoad">📂 Charger</button></div>
     <input type="file" id="bkFile" accept=".txt,.crs,text/plain" hidden>
     <div class="msg" id="bkMsg"></div>
   </section>
-  <section class="card stack"><div class="label">Tout exporter</div><p class="small" style="margin:0">Toutes tes courses dans un fichier à ouvrir avec Excel ou Numbers.</p><button class="btn ghost" id="csvAll">Fichier Excel (CSV)</button><div class="msg" id="csvMsg"></div></section>
-  <section class="card stack" id="deskCard" hidden><div class="label">Sur ton Mac ou ton PC</div><p class="small" style="margin:0">Installe le carnet comme une vraie application, avec sa fenêtre et ton logo. Tes courses restent sauvegardées sur ton compte.</p><button class="btn" id="deskBtn">Installer l'application</button><div class="msg" id="deskMsg"></div></section>
-  ${inClaude?"":`<section class="card stack"><div class="label">Sur l'écran d'accueil</div><p class="small" style="margin:0">Dans Safari, touche Partager puis « Sur l'écran d'accueil » pour ouvrir le carnet comme une appli. Attention : l'icône garde ses propres données, séparées de Safari. Utilise le code de transfert pour passer de l'un à l'autre.</p></section>`}
-  <section class="card stack"><div class="label">Effacer</div><div id="wipeZone"><button class="btn ghost" id="wipe" style="color:var(--bad)">Effacer toutes les courses de cet appareil</button></div></section>
+  <section class="card stack"><div class="label">📤 Tout exporter</div><p class="small" style="margin:0">Toutes tes courses dans un fichier à ouvrir avec Excel ou Numbers.</p><button class="btn ghost" id="csvAll">Fichier Excel (CSV)</button><div class="msg" id="csvMsg"></div></section>
+  <section class="card stack" id="deskCard" hidden><div class="label">💻 Sur ton Mac ou ton PC</div><p class="small" style="margin:0">Installe le carnet comme une vraie application, avec sa fenêtre et ton logo. Tes courses restent sauvegardées sur ton compte.</p><button class="btn" id="deskBtn">Installer l'application</button><div class="msg" id="deskMsg"></div></section>
+  ${inClaude?"":`<section class="card stack"><div class="label">📱 Sur l'écran d'accueil</div><p class="small" style="margin:0">Dans Safari, touche Partager puis « Sur l'écran d'accueil » pour ouvrir le carnet comme une appli. Attention : l'icône garde ses propres données, séparées de Safari. Utilise le code de transfert pour passer de l'un à l'autre.</p></section>`}
+  <section class="card stack"><div class="label">🗑️ Effacer</div><div id="wipeZone"><button class="btn ghost" id="wipe" style="color:var(--bad)">Effacer toutes les courses de cet appareil</button></div></section>
   </div>`;
 }
 function bindPlus(){
