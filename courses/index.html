@@ -1050,7 +1050,7 @@ function openForm(ref,defDate){
     <div class="sugg" id="scl"></div>
     <div class="field"><label>Plage horaire de livraison (facultatif)</label>
       <div class="hrow"><div class="hcol"><span>Entre</span><input class="inp" id="fh1" type="time" step="60" value="${c.h1||""}"></div><div class="hcol"><span>Et</span><input class="inp" id="fh2" type="time" step="60" value="${c.h2||""}"></div><button type="button" class="x" id="fhx" aria-label="Effacer l'horaire">✕</button></div>
-      <div class="sugg" id="fhs">${[["09:00","12:00"],["12:00","14:00"],["14:00","16:00"],["16:00","18:00"],["18:00","20:00"]].map(([a,b])=>`<button type="button" class="sg" data-h="${a}|${b}">${fmtHr(a)}–${fmtHr(b)}</button>`).join("")}</div>
+      <div class="sugg" id="fhs">${[["10:00","12:00"],["12:00","14:00"],["14:00","16:00"],["16:00","18:00"],["18:00","20:00"]].map(([a,b])=>`<button type="button" class="sg" data-h="${a}|${b}">${fmtHr(a)}–${fmtHr(b)}</button>`).join("")}</div>
     </div>
     <div class="row2">
       <div class="field"><label for="fp">Prix (€, facultatif)</label><input class="inp" id="fp" inputmode="decimal" value="${c.p!=null?String(c.p).replace(".",","):""}" placeholder="—"></div>
