@@ -340,7 +340,16 @@ let S=load();
 const M=k=>S.m[k]||(S.m[k]=blankMonth());
 const dirty=new Set();
 function persist(){try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}}
-function touch(k){M(k).u=Date.now();dirty.add(k);persist();queueRemote();}
+function touch(k){M(k).u=Date.now();dirty.add(k);persist();queueRemote();queueWidget();}
+/* ============ Widget iPhone : envoie seulement le nombre de courses par jour ============ */
+const WIDGET_TOPIC="crs-cbfcfh2x4wbrx9seu8k922";let widgetTimer=null;
+function widgetCounts(){const t=new Date(Date.now()-45*864e5),p2=n=>String(n).padStart(2,"0"),cut=t.getFullYear()+"-"+p2(t.getMonth()+1)+"-"+p2(t.getDate()),out={};
+  for(const k in S.m){const c=S.m[k].c;for(const id in c){const d=c[id]&&c[id].d;if(typeof d==="string"&&d>=cut)out[d]=(out[d]||0)+1;}}return out;}
+function sendWidget(){try{fetch("https://ntfy.sh/"+WIDGET_TOPIC,{method:"POST",body:JSON.stringify({v:1,at:Date.now(),d:widgetCounts()})}).then(r=>{if(r.ok)try{localStorage.setItem(LS+".w",String(Date.now()));}catch(e){}}).catch(()=>{});}catch(e){}}
+function queueWidget(){clearTimeout(widgetTimer);widgetTimer=setTimeout(sendWidget,1500);}
+function refreshWidget(){let last=0;try{last=+localStorage.getItem(LS+".w")||0;}catch(e){}if(Date.now()-last>3*36e5)queueWidget();}
+setTimeout(refreshWidget,3000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshWidget();});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 function addCourse(o){const id=uid(),now=Date.now(),k=mkey(o.d);M(k).c[id]={d:o.d,f:o.f,t:o.t,c:o.c,p:o.p??null,n:o.n||"",k:now,u:now,pd:o.pd??1,h1:okH(o.h1),h2:okH(o.h2)};delete M(k).x[id];touch(k);return{id,k};}
